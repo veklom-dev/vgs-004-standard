@@ -1,0 +1,333 @@
+# ============================================================
+# VEKLOM CORPORATE REPOSITORY MANIFEST
+# Standard: VGS-004
+# Schema Version: 1.0.0-draft
+#
+# IMPORTANT:
+#   This manifest is descriptive, not an authorization token.
+#   It must never contain credentials or confidential IP.
+# ============================================================
+
+schema:
+  id: "VGS-004"
+  version: "1.0.0-draft"
+  manifest_type: "corporate-product"
+  visibility: "public"
+  validation_status: "PENDING"
+  last_reviewed: null
+
+organization:
+  legal_name: "Veklom Inc."
+  brand_name: "VEKLOM"
+  jurisdiction: "CA"
+  province: "ON"
+  governing_statute: "Canada Business Corporations Act"
+  incorporation:
+    status: "REPORTED"
+    corporation_number: null
+    verification_status: "PENDING"
+    evidence_reference: null
+  website: "https://veklom.com"
+  tagline: "Where Cloud Meets Its Private Side."
+  government_affiliation:
+    claimed: false
+    endorsement_claimed: false
+
+product:
+  id: "VKLM-PRODUCT-001"
+  name: "PRODUCT_NAME"
+  slug: "product-name"
+  division: "DIVISION_NAME"
+  category: "PRODUCT_CATEGORY"
+  summary: "One-sentence factual product description."
+  description: >
+    Describe the product, the problem it addresses,
+    its technical approach, and its intended audience.
+    Distinguish implemented capabilities from planned work.
+  version: "0.0.0"
+  development_status: "EXPERIMENTAL"
+  commercial_status: "RESEARCH"
+  canonical_url: null
+  documentation_url: null
+  audiences:
+    - "DEVELOPERS"
+    - "ENTERPRISE_EVALUATORS"
+  intended_use_cases: []
+  excluded_use_cases: []
+
+repository:
+  id: "VKLM-REPO-001"
+  name: "REPOSITORY_NAME"
+  url: null
+  classification: "DISCOVERY"
+  visibility: "PUBLIC"
+  implementation_access: "RESTRICTED"
+  source_code_included: false
+  binaries_included: false
+  default_branch: "main"
+  documentation:
+    readme: "README.md"
+    architecture: "docs/ARCHITECTURE.md"
+    limitations: "docs/KNOWN_LIMITATIONS.md"
+    reproducibility: "docs/REPRODUCIBILITY.md"
+    evidence_register: "docs/EVIDENCE_REGISTER.md"
+
+capabilities:
+  registry: "capabilities.json"
+  entries:
+    - id: "VKLM-CAP-001"
+      name: "CAPABILITY_NAME"
+      description: "Factual capability description."
+      status: "EXPERIMENTAL"
+      evidence_ids: []
+      supported_versions: []
+      supported_environments: []
+      falsification_condition: >
+        Define the observable condition that would
+        invalidate this capability claim.
+      last_verified: null
+
+limitations:
+  registry: "limitations.json"
+  entries:
+    - id: "VKLM-LIM-001"
+      description: "Known limitation or unsupported behavior."
+      impact: "Describe practical consequences."
+      mitigation: null
+      status: "OPEN"
+      last_reviewed: null
+
+architecture:
+  public_documentation: "docs/ARCHITECTURE.md"
+  components: []
+  interfaces:
+    public: []
+    authenticated: []
+    restricted: []
+  trust_boundaries:
+    documented: false
+    reference: null
+  external_dependencies: []
+  deployment:
+    supported_operating_systems: []
+    supported_architectures: []
+    container_required: null
+    minimum_memory_gb: null
+    minimum_storage_gb: null
+
+distribution:
+  availability: "NOT_PUBLISHED"
+  official_download_url: null
+  release_page: null
+  installation_guide: "README.md#08-installation--downloads"
+  quick_start_verified: false
+  supported_package_formats: []
+  integrity:
+    sha256_available: false
+    signed_artifacts: false
+    provenance_available: false
+    sbom_available: false
+
+verification:
+  overall_status: "PENDING"
+  reproducibility:
+    documented: false
+    independently_reproduced: false
+    instructions: "docs/REPRODUCIBILITY.md"
+  evidence_registry: "evidence.json"
+  evidence:
+    - id: "VKLM-EVD-001"
+      claim_id: "VKLM-CAP-001"
+      status: "PENDING"
+      evidence_type: "TEST_REPORT"
+      artifact_url: null
+      artifact_sha256: null
+      source_commit: null
+      environment_reference: null
+      test_date: null
+      independent_verification: false
+  ci:
+    provider: null
+    workflow_reference: null
+    last_successful_run: null
+
+security:
+  policy: "SECURITY.md"
+  threat_model: "docs/THREAT_MODEL.md"
+  vulnerability_reporting:
+    method: "PRIVATE_DISCLOSURE"
+    contact_url: null
+  controls:
+    authentication_documented: false
+    authorization_documented: false
+    audit_logging_documented: false
+    dependency_review_enabled: false
+    secret_scanning_enabled: false
+  certifications:
+    claimed: []
+
+privacy:
+  policy_url: null
+  personal_data_processed: null
+  data_residency_claimed: false
+  storage_regions: []
+  retention_policy_documented: false
+  deletion_policy_documented: false
+  regulatory_references:
+    - framework: "PIPEDA"
+      status: "DESIGN_CONSIDERATION"
+    - framework: "Quebec Law 25"
+      status: "DESIGN_CONSIDERATION"
+  compliance_certification_claimed: false
+
+intellectual_property:
+  portfolio_classification: "VEKLOM_TECHNOLOGY_PORTFOLIO"
+  ownership_status: "PENDING_VERIFICATION"
+  chain_of_title:
+    verified: false
+    confidential_record_reference: null
+  patents:
+    status: "NOT_DECLARED"
+    public_references: []
+  trademarks:
+    registration_claimed: false
+    public_references: []
+  third_party_rights:
+    reviewed: false
+    notices_file: "NOTICE.md"
+  disclosure:
+    public_summary_allowed: true
+    confidential_material_included: false
+
+licensing:
+  license_status: "PENDING_REVIEW"
+  license_identifier: null
+  license_file: "LICENSE"
+  open_source: null
+  commercial_license_available: null
+  commercial_contact_url: null
+  third_party_notices: "NOTICE.md"
+  rights_granted_by_manifest: false
+
+commercial:
+  availability: "RESEARCH"
+  intended_markets: []
+  commercial_use_cases: []
+  evaluation_program:
+    available: false
+    application_url: null
+  partnerships:
+    inquiries_accepted: false
+    contact_url: null
+  procurement:
+    documentation_available: false
+    contact_url: null
+  machine_to_machine:
+    discovery_enabled: true
+    transactions_enabled: false
+    public_catalog_url: null
+    authorized_api_url: null
+    authentication_required: true
+    execution_authority_granted: false
+
+discovery:
+  canonical_name: "VEKLOM PRODUCT_NAME"
+  canonical_description: >
+    Accurate, concise description of the product
+    and its demonstrated capabilities.
+  keywords: []
+  technical_categories: []
+  authoritative_sources:
+    - "https://veklom.com"
+  structured_data:
+    schema_org_type: "SoftwareApplication"
+    published: false
+    url: null
+  ai_discovery:
+    public_metadata_available: true
+    automated_retrieval_permitted: true
+    recommendation_priority_claimed: false
+    ranking_guaranteed: false
+  indexing:
+    search_console_verified: false
+    canonical_page_indexed: null
+
+governance:
+  corporate_standard: "VGS-004"
+  compliance_level: "DRAFT"
+  repository_owner: null
+  technical_maintainer: null
+  release_authority: null
+  required_documents:
+    - "README.md"
+    - "LICENSE"
+    - "NOTICE.md"
+    - "SECURITY.md"
+    - "CONTRIBUTING.md"
+    - "SUPPORT.md"
+    - "CHANGELOG.md"
+    - "docs/ARCHITECTURE.md"
+    - "docs/KNOWN_LIMITATIONS.md"
+    - "docs/REPRODUCIBILITY.md"
+    - "docs/EVIDENCE_REGISTER.md"
+  automated_checks:
+    schema_validation: false
+    documentation_validation: false
+    link_validation: false
+    evidence_validation: false
+    license_validation: false
+  approvals:
+    technical: "PENDING"
+    security: "PENDING"
+    legal: "PENDING"
+    corporate: "PENDING"
+
+roadmap:
+  public_document: null
+  released: []
+  in_progress: []
+  planned: []
+  commitments_guaranteed: false
+
+support:
+  documentation: "docs/INDEX.md"
+  support_policy: "SUPPORT.md"
+  issue_tracker: null
+  public_contact_url: null
+
+contributions:
+  policy: "CONTRIBUTING.md"
+  accepting_contributions: false
+  contributor_ip_terms_reviewed: false
+
+legal:
+  incorporation_disclaimer: >
+    Federal incorporation under the Canada Business
+    Corporations Act does not constitute Government
+    of Canada endorsement, regulatory certification,
+    patent protection, trademark registration,
+    automatic intellectual property assignment,
+    or a guarantee of technical or commercial
+    performance.
+  government_endorsement_claimed: false
+  regulatory_certification_claimed: false
+  legal_advice_provided: false
+  copyright:
+    year: 2026
+    verified_rights_holder: null
+    notice: "Copyright ownership pending verification."
+  applicable_license: "LICENSE"
+  disclaimer_review_status: "PENDING_COUNSEL_REVIEW"
+
+manifest:
+  version: "1.0.0-draft"
+  generated_at: null
+  updated_at: null
+  source_of_truth: "CORPORATE_REGISTRY"
+  approved_for_publication: false
+  validation:
+    schema_passed: false
+    links_passed: false
+    claims_passed: false
+    ip_review_passed: false
+    security_review_passed: false

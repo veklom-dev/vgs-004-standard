@@ -1,0 +1,43 @@
+name: VGS-004 Compliance Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validators
+        run: pip install pyyaml jsonschema
+
+      - name: Validate veklom.yaml against VGS-004 JSON Schema
+        run: |
+          python - << 'EOF'
+          import json, sys, yaml
+          from jsonschema import Draft202012Validator
+
+          with open("veklom.yaml", "r", encoding="utf-8") as f:
+              manifest = yaml.safe_load(f)
+
+          with open("schemas/veklom.schema.json", "r", encoding="utf-8") as f:
+              schema = json.load(f)
+
+          validator = Draft202012Validator(schema)
+          errors = sorted(validator.iter_errors(manifest), key=lambda e: list(e.path))
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {list(err.path)} -> {err.message}")
+              sys.exit(1)
+
+          print("PASS: veklom.yaml conforms to VGS-004 schema.")
+          EOF
