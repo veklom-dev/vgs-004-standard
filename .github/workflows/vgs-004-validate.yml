@@ -1,0 +1,57 @@
+name: VGS-004 Compliance Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check required VGS-004 files
+        run: |
+          for f in README.md veklom.yaml schemas/veklom.schema.json; do
+            if [ ! -f "$f" ]; then
+              echo "::error::Missing required VGS-004 file: $f"
+              exit 1
+            fi
+          done
+
+      - name: Validate veklom.yaml against JSON Schema (AJV)
+        run: |
+          npm install --no-save ajv ajv-formats yaml
+          node -e '
+            const fs = require("fs");
+            const YAML = require("yaml");
+            const Ajv2020 = require("ajv/dist/2020");
+            const addFormats = require("ajv-formats");
+
+            const schema = JSON.parse(fs.readFileSync("schemas/veklom.schema.json", "utf8"));
+            const manifest = YAML.parse(fs.readFileSync("veklom.yaml", "utf8"));
+
+            const ajv = new Ajv2020({ allErrors: true });
+            addFormats(ajv);
+            const validate = ajv.compile(schema);
+
+            if (!validate(manifest)) {
+              console.error("VGS-004 schema validation failed:");
+              console.error(JSON.stringify(validate.errors, null, 2));
+              process.exit(1);
+            }
+            console.log("VGS-004 schema validation passed.");
+          '
+
+      - name: Secret leak check on veklom.yaml
+        run: |
+          if grep -Eqi "(api[_-]?key|secret|private[_-]?key|password|bearer )[[:space:]]*[:=]" veklom.yaml; then
+            echo "::error::Possible secret detected in veklom.yaml"
+            exit 1
+          fi
+          echo "Secret scan passed."

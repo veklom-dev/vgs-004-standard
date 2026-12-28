@@ -1,11 +1,8 @@
 # ============================================================
 # VEKLOM CORPORATE REPOSITORY MANIFEST
-# Standard: VGS-004
-# Schema Version: 1.0.0-draft
-#
-# IMPORTANT:
-#   This manifest is descriptive, not an authorization token.
-#   It must never contain credentials or confidential IP.
+# Standard: VGS-004 | Schema Version: 1.0.0-draft
+# This manifest is descriptive, not an authorization token.
+# It must never contain credentials or confidential IP.
 # ============================================================
 
 schema:

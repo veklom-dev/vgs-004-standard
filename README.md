@@ -1,4 +1,5 @@
 <div align="center">
+
 <img src="./assets/veklom-logo.svg" alt="VEKLOM" width="240">
 
 # [PRODUCT NAME]
@@ -12,9 +13,14 @@ A VEKLOM Technology Product
 [Releases](./RELEASES.md) |
 [Security](./SECURITY.md) |
 [Licensing](./LICENSE)
+
 </div>
 
 ---
+
+> **Standard:** VGS-004 · **Version:** 1.0.0-draft · **Classification:** Public Discovery
+> **Corporate Entity:** Veklom Inc. · **Jurisdiction:** Canada · **Governance:** Canada Business Corporations Act (CBCA)
+> **Status:** Proposed corporate standard, pending formal approval.
 
 # 01. Corporate & Product Identity
 
@@ -37,6 +43,7 @@ A VEKLOM Technology Product
 | Last Reviewed | [YYYY-MM-DD] |
 
 Corporate identity verification:
+
 - Legal name: Veklom Inc.
 - Incorporation number: [VERIFIED NUMBER OR NOT DISCLOSED]
 - Corporate record reference: [INTERNAL REFERENCE]
@@ -50,9 +57,8 @@ Corporate identity does not establish ownership of every asset contained in this
 
 ## What is [PRODUCT NAME]?
 
-[Explain the product in 100–150 words.]
+[Explain the product in 100–150 words.] Describe:
 
-Describe:
 1. The problem being addressed.
 2. The proposed technical solution.
 3. The intended users.
@@ -114,7 +120,7 @@ Differentiation statements must be supported by appropriate evidence. No competi
 - **RESTRICTED**: Not publicly disclosed or distributed.
 - **DEPRECATED**: No longer recommended for use.
 
-A `VERIFIED` designation does not automatically mean independent certification or production readiness.
+A VERIFIED designation does not automatically mean independent certification or production readiness.
 
 ---
 
@@ -132,13 +138,7 @@ A `VERIFIED` designation does not automatically mean independent certification o
 
 ## Trust Boundaries
 
-Document:
-- Public interfaces.
-- Authentication requirements.
-- Authorization boundaries.
-- Data storage boundaries.
-- External dependencies.
-- Restricted execution surfaces.
+Document: public interfaces; authentication requirements; authorization boundaries; data storage boundaries; external dependencies; restricted execution surfaces.
 
 Public documentation must not expose secrets, sensitive implementation details, or confidential IP.
 
@@ -164,15 +164,11 @@ Public documentation must not expose secrets, sensitive implementation details, 
 
 ## Unverified Claims
 
-[List any material capabilities not yet verified.]
-
-No capability should be presented as independently verified without appropriate evidence.
+[List any material capabilities not yet verified.] No capability should be presented as independently verified without appropriate evidence.
 
 ---
 
 # 07. System Requirements
-
-## Supported Environments
 
 | Requirement | Specification |
 |---|---|
@@ -217,13 +213,7 @@ Commands must be tested against the documented supported environment before publ
 
 ## Distribution Integrity
 
-Official releases should provide:
-- Version identifier.
-- Source commit.
-- SHA-256 digest.
-- Build provenance.
-- Signature or attestation, where available.
-- Verification instructions.
+Official releases should provide: version identifier; source commit; SHA-256 digest; build provenance; signature or attestation where available; verification instructions.
 
 ---
 
@@ -231,7 +221,6 @@ Official releases should provide:
 
 ## Reproduction Procedure
 
-Document:
 1. Source revision.
 2. Required environment.
 3. Dependency versions.
@@ -254,12 +243,7 @@ Each material technical claim should identify the conditions under which it woul
 
 Independent verification status: [PENDING / COMPLETED / NOT APPLICABLE]
 
-Verification reports must distinguish:
-- Developer-reported results.
-- Automated CI results.
-- Independently reproduced results.
-- Hardware-specific results.
-- Unverified assumptions.
+Verification reports must distinguish developer-reported results, automated CI results, independently reproduced results, hardware-specific results, and unverified assumptions.
 
 ---
 
@@ -275,30 +259,15 @@ See [Threat Model](./docs/THREAT_MODEL.md).
 
 ## Vulnerability Reporting
 
-See [Security Policy](./SECURITY.md).
-
-Do not publicly disclose exploitable vulnerabilities before following the coordinated disclosure process.
+See [Security Policy](./SECURITY.md). Do not publicly disclose exploitable vulnerabilities before following the coordinated disclosure process.
 
 ## Data Handling
 
-Document:
-- Data categories.
-- Storage locations.
-- Retention policies.
-- Encryption controls.
-- Access controls.
-- Deletion procedures.
-- Third-party processors.
+Document: data categories; storage locations; retention policies; encryption controls; access controls; deletion procedures; third-party processors.
 
 ## Regulatory Considerations
 
-Relevant frameworks may include:
-- PIPEDA.
-- Quebec Law 25.
-- Applicable Canadian cybersecurity requirements.
-- Applicable sector-specific requirements.
-
-References to legislation or regulatory frameworks do not constitute proof of compliance.
+Relevant frameworks may include PIPEDA, Quebec Law 25, applicable Canadian cybersecurity requirements, and sector-specific requirements. References to legislation or regulatory frameworks do not constitute proof of compliance.
 
 ---
 
@@ -330,11 +299,9 @@ Third-party software and materials remain subject to their respective licenses a
 
 # 12. Licensing
 
-Repository License: [LICENSE]
+Repository License: [LICENSE]. See [LICENSE](./LICENSE).
 
-See [LICENSE](./LICENSE).
-
-The license file governs permissions to use, modify, reproduce, and distribute covered materials. Where different components have different licenses, those differences must be explicitly documented. Public availability does not automatically mean open-source licensing.
+The license file governs permissions to use, modify, reproduce, and distribute covered materials. Where components have different licenses, those differences must be explicitly documented. Public availability does not automatically mean open-source licensing.
 
 Commercial licensing inquiries: [APPROVED CONTACT METHOD]
 
@@ -344,7 +311,6 @@ Commercial licensing inquiries: [APPROVED CONTACT METHOD]
 
 ## Intended Markets
 
-- [MARKET]
 - [MARKET]
 - [MARKET]
 
@@ -370,10 +336,8 @@ Commercial availability must not be inferred from technical implementation statu
 
 # 14. Machine Discovery & Integration
 
-## Canonical Product Identity
+Product ID: VKLM-[PRODUCT-ID] · Canonical website: [PRODUCT WEBSITE]
 
-- Product ID: `VKLM-[PRODUCT-ID]`
-- Canonical website: [PRODUCT WEBSITE]
 - Machine-readable metadata: [veklom.yaml](./veklom.yaml)
 - Capabilities: [capabilities.json](./capabilities.json)
 - Limitations: [limitations.json](./limitations.json)
@@ -381,13 +345,9 @@ Commercial availability must not be inferred from technical implementation statu
 
 ## Machine-to-Machine Discovery
 
-This repository may provide publicly readable product metadata for automated discovery, evaluation, and integration planning. Discovery does not grant:
-- Execution authority.
-- Access to private source code.
-- Access to confidential evidence.
-- Commercial licensing rights.
-- Permission to bypass authentication.
-- Permission to access restricted systems.
+This repository may provide publicly readable product metadata for automated discovery, evaluation, and integration planning.
+
+Discovery does not grant: execution authority; access to private source code; access to confidential evidence; commercial licensing rights; permission to bypass authentication; permission to access restricted systems.
 
 All authorized interactions remain subject to applicable authentication, authorization, licensing, and security controls.
 
@@ -403,23 +363,22 @@ All authorized interactions remain subject to applicable authentication, authori
 
 - [CATEGORY]
 - [CATEGORY]
-- [CATEGORY]
 
 ## Authoritative Sources
 
-- Official product website.
-- Official documentation.
-- Approved release records.
-- Public verification evidence.
-- Approved technical publications.
+Official product website; official documentation; approved release records; public verification evidence; approved technical publications.
 
-Search metadata must accurately describe the product and must not contain misleading keywords or unsupported claims.
+Search metadata must accurately describe the product and must not contain misleading keywords or unsupported claims. No search ranking or AI recommendation placement is guaranteed.
 
 ---
 
-# 16. Release Governance & Change Management
+# 16. Release & Governance
 
-Before publishing a release, confirm:
+<!-- NOTE: the source text for the start of this section was truncated when received.
+     The checklist below is reconstructed from the surviving items; confirm wording. -->
+
+A release is published only when:
+
 - Documentation is complete.
 - Licensing status is reviewed.
 - Security checks are completed.
@@ -427,6 +386,8 @@ Before publishing a release, confirm:
 - Release artifacts are verified.
 - Known limitations are disclosed.
 - Appropriate approvals are recorded.
+
+## Change Management
 
 Material changes must be documented in [CHANGELOG.md](./CHANGELOG.md).
 
@@ -454,7 +415,7 @@ Roadmap entries are objectives, not guarantees.
 
 - Documentation: [docs/INDEX.md](./docs/INDEX.md)
 - Issues: [Approved issue reporting process.]
-- Contributions: [CONTRIBUTING.md](./CONTRIBUTING.md)
+- Contributions: [CONTRIBUTING.md](./CONTRIBUTING.md). Contributions are subject to applicable licensing, ownership, and review requirements.
 - Support: [SUPPORT.md](./SUPPORT.md)
 
 ---
@@ -462,6 +423,7 @@ Roadmap entries are objectives, not guarantees.
 # 19. Federal Incorporation Disclaimer
 
 Veklom Inc. is identified as a Canadian corporation incorporated under the Canada Business Corporations Act. Federal incorporation does not constitute:
+
 - Government of Canada endorsement.
 - Regulatory certification.
 - Approval of software or security claims.
@@ -484,12 +446,9 @@ Software and documentation are subject to the applicable license terms, third-pa
 
 # 21. Corporate Footer
 
-**VEKLOM**  
-Where Cloud Meets Its Private Side.  
-Canadian Technology · Governed Execution · Sovereign Infrastructure  
+**VEKLOM** — Where Cloud Meets Its Private Side.
+Canadian Technology · Governed Execution · Sovereign Infrastructure
 https://veklom.com
 
-Standard: `VGS-004` (`1.0.0-draft`)  
-Corporate Repository, Discovery & Evidence Standard  
-Documentation Version: [VERSION]  
-Last Reviewed: [YYYY-MM-DD]
+VGS-004 · Corporate Repository, Discovery & Evidence Standard
+Documentation Version: [VERSION] · Last Reviewed: [YYYY-MM-DD]
