@@ -144,7 +144,11 @@
               },
               "evidence_type": { "type": "string" },
               "artifact_url": { "type": ["string", "null"] },
+              "artifact_path": { "type": ["string", "null"] },
               "artifact_sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+              "line_ending_mode": { "enum": ["raw", "lf"] },
+              "payload_receipt_sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+              "ledger_head_hash": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
               "source_commit": { "type": ["string", "null"] },
               "test_date": { "type": ["string", "null"] },
               "independent_verification": { "type": "boolean" }
@@ -311,6 +315,7 @@
         "verified_local": { "type": "boolean" },
         "verified_ci": { "type": "boolean" },
         "verified_clean_host": { "type": "boolean" },
+        "hardware_qualification_required": { "type": "boolean" },
         "open_gates": {
           "type": "array",
           "items": { "type": "string" }

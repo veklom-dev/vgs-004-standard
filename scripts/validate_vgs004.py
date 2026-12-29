@@ -31,7 +31,7 @@ import yaml
 from jsonschema import Draft202012Validator
 
 STANDARD_ID = "VGS-004"
-GATE_VERSION = "1.0.0"
+GATE_VERSION = "1.1.0"
 DEFAULT_SCHEMA_PATH = Path(__file__).resolve().parent.parent / "schemas" / "veklom.schema.json"
 
 EXTENSION_IDS = (
@@ -224,12 +224,58 @@ SHELL_CMD_PREFIX_RE = re.compile(
 )
 
 
-def compute_sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest().lower()
+def compute_sha256(path: Path, line_ending_mode: str = "raw") -> str:
+    data = path.read_bytes()
+    if line_ending_mode == "lf":
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest().lower()
+
+
+def verify_jsonl_ledger_chain(path: Path, expected_head_hash: str) -> dict[str, Any]:
+    """Verify append-only JSONL ledger prevHash chain continuity and head hash presence.
+
+    Note: Checks predecessor linkage (prevHash[i] == hash[i-1]) and head hash match.
+    Reports per_block_recompute as 'EXTERNAL_OR_CUSTOM' when block hash formulas are not
+    declared inside the JSONL record itself.
+    """
+    lines = [ln.strip() for ln in path.read_text(encoding="utf-8-sig").splitlines() if ln.strip()]
+    if not lines:
+        return {"ok": False, "reason": "EMPTY_LEDGER", "blocks": 0}
+    prev_seen: str | None = None
+    last_hash: str | None = None
+    broken_at: int | None = None
+    for idx, raw in enumerate(lines):
+        try:
+            obj = json.loads(raw)
+        except json.JSONDecodeError:
+            return {"ok": False, "reason": f"INVALID_JSON_LINE_{idx + 1}", "blocks": idx}
+        if not isinstance(obj, dict):
+            return {"ok": False, "reason": f"NON_OBJECT_LINE_{idx + 1}", "blocks": idx}
+        blk_hash = str(obj.get("hash") or obj.get("self_hash") or obj.get("digest") or "").strip().lower()
+        blk_prev = obj.get("prevHash") if "prevHash" in obj else obj.get("prev_hash")
+        blk_prev_norm = str(blk_prev).strip().lower() if blk_prev is not None else None
+        if idx > 0 and prev_seen is not None and blk_prev_norm is not None and blk_prev_norm != prev_seen:
+            broken_at = idx
+            break
+        if blk_hash:
+            prev_seen = blk_hash
+            last_hash = blk_hash
+    if broken_at is not None:
+        return {"ok": False, "reason": f"PREV_HASH_BROKEN_AT_{broken_at}", "blocks": len(lines)}
+    if last_hash != expected_head_hash.lower():
+        return {
+            "ok": False,
+            "reason": f"HEAD_HASH_MISMATCH_GOT_{last_hash[:12] if last_hash else 'NONE'}",
+            "blocks": len(lines),
+            "observed_head": last_hash,
+        }
+    return {
+        "ok": True,
+        "blocks": len(lines),
+        "observed_head": last_hash,
+        "chain_continuity": "VERIFIED",
+        "per_block_recompute": "NOT_DECLARED_IN_RECORD",
+    }
 
 
 def is_local_artifact_ref(ref: str) -> bool:
@@ -324,8 +370,12 @@ def verify_evidence_authenticity(
                 ))
             else:
                 rec["artifact_check"] = "EXISTS"
+                le_mode = str(ev.get("line_ending_mode") or "raw").strip().lower()
+                if le_mode not in {"raw", "lf"}:
+                    le_mode = "raw"
+                rec["line_ending_mode"] = le_mode
                 if expected_hash is not None:
-                    actual_hash = compute_sha256(target)
+                    actual_hash = compute_sha256(target, line_ending_mode=le_mode)
                     rec["actual_sha256"] = actual_hash
                     if actual_hash != expected_hash:
                         rec["hash_check"] = "MISMATCH"
@@ -338,6 +388,68 @@ def verify_evidence_authenticity(
                         ))
                     else:
                         rec["hash_check"] = "MATCH"
+
+                # v1.1: Optional internal payload_receipt_sha256 check (separate from whole-file hash)
+                raw_payload_hash = ev.get("payload_receipt_sha256")
+                if raw_payload_hash is not None and str(raw_payload_hash).strip() != "":
+                    ph_str = str(raw_payload_hash).strip().lower()
+                    if not SHA256_RE.match(ph_str):
+                        rec["payload_hash_check"] = "INVALID_FORMAT"
+                        holds.append(make_hold(
+                            "HOLD_EVIDENCE_PAYLOAD_HASH_MISMATCH",
+                            "VGS-004-EVD",
+                            f"Evidence {eid} has malformed payload_receipt_sha256 (expected 64 hex chars).",
+                            "Record the exact 64-character internal receiptSha256 / receipt_sha256 digest.",
+                            f"veklom.yaml:{eid}",
+                        ))
+                    else:
+                        try:
+                            parsed_json = json.loads(target.read_text(encoding="utf-8-sig"))
+                        except Exception:
+                            parsed_json = None
+                        obs_payload = None
+                        if isinstance(parsed_json, dict):
+                            for k in ("receiptSha256", "receipt_sha256", "payloadReceiptSha256"):
+                                if isinstance(parsed_json.get(k), str) and parsed_json[k].strip():
+                                    obs_payload = parsed_json[k].strip().lower()
+                                    break
+                        if obs_payload != ph_str:
+                            rec["payload_hash_check"] = "MISMATCH"
+                            holds.append(make_hold(
+                                "HOLD_EVIDENCE_PAYLOAD_HASH_MISMATCH",
+                                "VGS-004-EVD",
+                                f"Evidence {eid} internal payload_receipt_sha256 mismatch in '{clean_ref}' (expected {ph_str[:12]}..., got {(obs_payload or 'MISSING')[:12]}...).",
+                                "Verify the internal receiptSha256 / receipt_sha256 field matches the manifest without conflating it with whole-file artifact_sha256.",
+                                f"veklom.yaml:{eid}",
+                            ))
+                        else:
+                            rec["payload_hash_check"] = "MATCH"
+
+                # v1.1: Optional append-only JSONL ledger_head_hash continuity check
+                raw_ledger_head = ev.get("ledger_head_hash")
+                if raw_ledger_head is not None and str(raw_ledger_head).strip() != "":
+                    lh_str = str(raw_ledger_head).strip().lower()
+                    if not SHA256_RE.match(lh_str):
+                        rec["ledger_chain_check"] = "INVALID_FORMAT"
+                        holds.append(make_hold(
+                            "HOLD_EVIDENCE_LEDGER_CHAIN_INVALID",
+                            "VGS-004-EVD",
+                            f"Evidence {eid} has malformed ledger_head_hash (expected 64 hex chars).",
+                            "Record the exact 64-character ledger head hash from the immutable snapshot.",
+                            f"veklom.yaml:{eid}",
+                        ))
+                    else:
+                        chain_res = verify_jsonl_ledger_chain(target, lh_str)
+                        rec["ledger_chain_check"] = "MATCH" if chain_res["ok"] else "INVALID"
+                        rec["ledger_chain_detail"] = chain_res
+                        if not chain_res["ok"]:
+                            holds.append(make_hold(
+                                "HOLD_EVIDENCE_LEDGER_CHAIN_INVALID",
+                                "VGS-004-EVD",
+                                f"Evidence {eid} JSONL ledger '{clean_ref}' chain check failed ({chain_res.get('reason')}).",
+                                "Snapshot the immutable ledger fixture separately from live mutable runtime logs and verify prevHash links.",
+                                f"veklom.yaml:{eid}",
+                            ))
 
         # 3. Git source_commit authenticity check
         raw_commit = ev.get("source_commit")

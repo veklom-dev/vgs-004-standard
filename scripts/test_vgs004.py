@@ -571,7 +571,67 @@ class TestVGS004Validator(unittest.TestCase):
             self.assertEqual(payload["decision"], "PASS")
             self.assertEqual(payload["exit_code"], 0)
             self.assertEqual(payload["standard"], "VGS-004")
-            self.assertEqual(payload["version"], "1.0.0")
+            self.assertEqual(payload["version"], "1.1.0")
+
+    def test_v11_payload_receipt_and_lf_mode_pass_and_tamper_hold(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            inner_digest = hashlib.sha256(b"payload-body").hexdigest()
+            raw_lf = json.dumps({"ok": True, "receiptSha256": inner_digest}, indent=2) + "\n"
+            raw_crlf = raw_lf.replace("\n", "\r\n").encode("utf-8")
+            (repo / "receipt.json").write_bytes(raw_crlf)
+            lf_sha = hashlib.sha256(raw_lf.encode("utf-8")).hexdigest()
+
+            m = build_passing_manifest()
+            m["verification"]["evidence"][0]["artifact_url"] = "./receipt.json"
+            m["verification"]["evidence"][0]["artifact_sha256"] = lf_sha
+            m["verification"]["evidence"][0]["line_ending_mode"] = "lf"
+            m["verification"]["evidence"][0]["payload_receipt_sha256"] = inner_digest
+            m["extensions"] = {**m.get("extensions", {}), "VGS-004-EVD": {**m.get("extensions", {}).get("VGS-004-EVD", {}), "hardware_qualification_required": False}}
+            write_repo(repo, m, build_full_readme())
+            (repo / "receipt.json").write_bytes(raw_crlf)
+            res = vgs.validate_repo(repo)
+            self.assertEqual(res["decision"], "PASS", res)
+            self.assertEqual(res["evidence_checks"][0]["payload_hash_check"], "MATCH")
+
+            # Negative: wrong payload_receipt_sha256 -> HOLD_EVIDENCE_PAYLOAD_HASH_MISMATCH
+            m["verification"]["evidence"][0]["payload_receipt_sha256"] = "0" * 64
+            (repo / "veklom.yaml").write_text(yaml.safe_dump(m, sort_keys=False), encoding="utf-8")
+            bad = vgs.validate_repo(repo)
+            self.assertEqual(bad["decision"], "HOLD")
+            self.assertIn("HOLD_EVIDENCE_PAYLOAD_HASH_MISMATCH", {h["code"] for h in bad["hold_triggers"]})
+
+    def test_v11_jsonl_ledger_chain_continuity_and_break_hold(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            h0 = hashlib.sha256(b"b0").hexdigest()
+            h1 = hashlib.sha256(b"b1").hexdigest()
+            ledger_bytes = (
+                json.dumps({"blockIndex": 0, "prevHash": "0" * 64, "hash": h0}) + "\n"
+                + json.dumps({"blockIndex": 1, "prevHash": h0, "hash": h1}) + "\n"
+            ).encode("utf-8")
+            (repo / "ledger.jsonl").write_bytes(ledger_bytes)
+            m = build_passing_manifest()
+            m["verification"]["evidence"][0]["artifact_url"] = "./ledger.jsonl"
+            m["verification"]["evidence"][0]["artifact_sha256"] = hashlib.sha256(ledger_bytes).hexdigest()
+            m["verification"]["evidence"][0]["ledger_head_hash"] = h1
+            write_repo(repo, m, build_full_readme())
+            (repo / "ledger.jsonl").write_bytes(ledger_bytes)
+            ok = vgs.validate_repo(repo)
+            self.assertEqual(ok["decision"], "PASS", ok)
+            self.assertEqual(ok["evidence_checks"][0]["ledger_chain_check"], "MATCH")
+
+            # Negative: break prevHash link
+            broken_bytes = (
+                json.dumps({"blockIndex": 0, "prevHash": "0" * 64, "hash": h0}) + "\n"
+                + json.dumps({"blockIndex": 1, "prevHash": "f" * 64, "hash": h1}) + "\n"
+            ).encode("utf-8")
+            (repo / "ledger.jsonl").write_bytes(broken_bytes)
+            m["verification"]["evidence"][0]["artifact_sha256"] = hashlib.sha256(broken_bytes).hexdigest()
+            (repo / "veklom.yaml").write_text(yaml.safe_dump(m, sort_keys=False), encoding="utf-8")
+            bad = vgs.validate_repo(repo)
+            self.assertEqual(bad["decision"], "HOLD")
+            self.assertIn("HOLD_EVIDENCE_LEDGER_CHAIN_INVALID", {h["code"] for h in bad["hold_triggers"]})
 
 
 if __name__ == "__main__":
