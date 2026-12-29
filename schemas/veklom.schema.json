@@ -1,18 +1,38 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://veklom.com/schemas/vgs-004/veklom.schema.json",
-  "title": "VGS-004 veklom.yaml manifest",
+  "title": "VGS-004 Corporate Release Gate v1.0 manifest (veklom.yaml)",
+  "description": "Canonical JSON Schema for VGS-004 Corporate Release Gate v1.0. Backwards-compatible with v1.0.0-draft manifests while adding structured optional extensions for VGS-004-IP, VGS-004-SEC, VGS-004-EVD, VGS-004-REL, VGS-004-CORP, VGS-004-DISC, and VGS-004-SBOM.",
   "type": "object",
-  "required": ["schema", "organization", "product", "repository", "capabilities", "limitations", "verification", "security", "privacy", "intellectual_property", "licensing", "commercial", "discovery", "governance", "legal", "manifest"],
+  "required": [
+    "schema",
+    "organization",
+    "product",
+    "repository",
+    "capabilities",
+    "limitations",
+    "verification",
+    "security",
+    "privacy",
+    "intellectual_property",
+    "licensing",
+    "commercial",
+    "discovery",
+    "governance",
+    "legal",
+    "manifest"
+  ],
   "properties": {
     "schema": {
       "type": "object",
       "required": ["id", "version", "manifest_type", "visibility"],
       "properties": {
         "id": { "const": "VGS-004" },
-        "version": { "type": "string" },
+        "version": { "type": "string", "minLength": 1 },
         "manifest_type": { "const": "corporate-product" },
-        "visibility": { "enum": ["public"] }
+        "visibility": { "enum": ["public", "private", "internal"] },
+        "validation_status": { "enum": ["PENDING", "VERIFIED", "FAILED", "PASS", "CONDITIONAL_PASS", "HOLD", "NOT_ASSESSED"] },
+        "last_reviewed": { "type": ["string", "null"] }
       }
     },
     "organization": {
@@ -22,6 +42,9 @@
         "legal_name": { "const": "Veklom Inc." },
         "brand_name": { "const": "VEKLOM" },
         "jurisdiction": { "const": "CA" },
+        "province": { "type": "string" },
+        "governing_statute": { "type": "string", "minLength": 1 },
+        "website": { "type": "string", "minLength": 1 },
         "government_affiliation": {
           "type": "object",
           "properties": {
@@ -36,7 +59,9 @@
       "required": ["id", "name", "slug", "version", "development_status", "commercial_status"],
       "properties": {
         "id": { "type": "string", "pattern": "^VKLM-[A-Z0-9-]+$" },
+        "name": { "type": "string", "minLength": 1 },
         "slug": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "version": { "type": "string", "minLength": 1 },
         "development_status": { "enum": ["VERIFIED", "IMPLEMENTED", "EXPERIMENTAL", "PLANNED", "RESTRICTED", "DEPRECATED"] },
         "commercial_status": { "enum": ["RESEARCH", "PREVIEW", "PILOT", "AVAILABLE"] }
       }
@@ -46,7 +71,9 @@
       "required": ["id", "classification", "visibility", "implementation_access"],
       "properties": {
         "id": { "type": "string", "pattern": "^VKLM-REPO-[0-9]+$" },
-        "classification": { "enum": ["DISCOVERY", "SOURCE", "DISTRIBUTION"] }
+        "classification": { "enum": ["DISCOVERY", "SOURCE", "DISTRIBUTION"] },
+        "visibility": { "type": "string" },
+        "implementation_access": { "type": "string" }
       }
     },
     "capabilities": {
@@ -60,8 +87,12 @@
             "required": ["id", "name", "status", "evidence_ids"],
             "properties": {
               "id": { "type": "string", "pattern": "^VKLM-CAP-[0-9]{3}$" },
+              "name": { "type": "string", "minLength": 1 },
               "status": { "enum": ["VERIFIED", "IMPLEMENTED", "EXPERIMENTAL", "PLANNED", "RESTRICTED", "DEPRECATED"] },
-              "evidence_ids": { "type": "array", "items": { "type": "string", "pattern": "^VKLM-EVD-[0-9]{3}$" } }
+              "evidence_ids": {
+                "type": "array",
+                "items": { "type": "string", "pattern": "^VKLM-EVD-[0-9]{3}$" }
+              }
             }
           }
         }
@@ -76,7 +107,12 @@
           "items": {
             "type": "object",
             "required": ["id", "description", "impact", "status"],
-            "properties": { "id": { "type": "string", "pattern": "^VKLM-LIM-[0-9]{3}$" } }
+            "properties": {
+              "id": { "type": "string", "pattern": "^VKLM-LIM-[0-9]{3}$" },
+              "description": { "type": "string" },
+              "impact": { "type": "string" },
+              "status": { "type": "string" }
+            }
           }
         }
       }
@@ -85,6 +121,7 @@
       "type": "object",
       "required": ["overall_status", "evidence"],
       "properties": {
+        "overall_status": { "type": "string", "minLength": 1 },
         "evidence": {
           "type": "array",
           "items": {
@@ -92,17 +129,51 @@
             "required": ["id", "claim_id", "status"],
             "properties": {
               "id": { "type": "string", "pattern": "^VKLM-EVD-[0-9]{3}$" },
-              "claim_id": { "type": "string", "pattern": "^VKLM-CAP-[0-9]{3}$" },
-              "status": { "enum": ["PENDING", "DEVELOPER_REPORTED", "CI_VERIFIED", "INDEPENDENTLY_REPRODUCED"] }
+              "claim_id": { "type": "string", "pattern": "^(VKLM-CAP-[0-9]{3}|VKLM-CLM-[0-9]{3}|[A-Z0-9-]+)$" },
+              "status": {
+                "enum": [
+                  "PENDING",
+                  "DEVELOPER_REPORTED",
+                  "VERIFIED_LOCAL",
+                  "VERIFIED_CI",
+                  "VERIFIED_CLEAN_HOST",
+                  "CI_VERIFIED",
+                  "INDEPENDENTLY_REPRODUCED",
+                  "OPEN_GATE"
+                ]
+              },
+              "evidence_type": { "type": "string" },
+              "artifact_url": { "type": ["string", "null"] },
+              "artifact_sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+              "source_commit": { "type": ["string", "null"] },
+              "test_date": { "type": ["string", "null"] },
+              "independent_verification": { "type": "boolean" }
             }
           }
         }
       }
     },
-    "security": { "type": "object", "required": ["policy"] },
+    "security": {
+      "type": "object",
+      "required": ["policy"],
+      "properties": {
+        "policy": { "type": "string", "minLength": 1 },
+        "certifications": {
+          "type": "object",
+          "properties": {
+            "claimed": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        }
+      }
+    },
     "privacy": {
       "type": "object",
-      "properties": { "compliance_certification_claimed": { "type": "boolean" } }
+      "properties": {
+        "compliance_certification_claimed": { "type": "boolean" }
+      }
     },
     "intellectual_property": {
       "type": "object",
@@ -111,12 +182,24 @@
         "ownership_status": { "enum": ["VERIFIED", "PENDING_VERIFICATION", "MIXED"] },
         "disclosure": {
           "type": "object",
-          "properties": { "confidential_material_included": { "const": false } },
+          "properties": {
+            "confidential_material_included": { "const": false }
+          },
           "required": ["confidential_material_included"]
         }
       }
     },
-    "licensing": { "type": "object", "required": ["license_status", "rights_granted_by_manifest"], "properties": { "rights_granted_by_manifest": { "const": false } } },
+    "licensing": {
+      "type": "object",
+      "required": ["license_status", "rights_granted_by_manifest"],
+      "properties": {
+        "license_status": { "type": "string", "minLength": 1 },
+        "license_identifier": { "type": ["string", "null"] },
+        "license_file": { "type": ["string", "null"] },
+        "open_source": { "type": ["boolean", "null"] },
+        "rights_granted_by_manifest": { "const": false }
+      }
+    },
     "commercial": {
       "type": "object",
       "required": ["machine_to_machine"],
@@ -146,7 +229,14 @@
     "governance": {
       "type": "object",
       "required": ["corporate_standard", "required_documents", "approvals"],
-      "properties": { "corporate_standard": { "const": "VGS-004" } }
+      "properties": {
+        "corporate_standard": { "const": "VGS-004" },
+        "required_documents": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "approvals": { "type": "object" }
+      }
     },
     "legal": {
       "type": "object",
@@ -156,6 +246,161 @@
         "regulatory_certification_claimed": { "type": "boolean" }
       }
     },
-    "manifest": { "type": "object", "required": ["version", "approved_for_publication"] }
+    "manifest": {
+      "type": "object",
+      "required": ["version", "approved_for_publication"],
+      "properties": {
+        "version": { "type": "string", "minLength": 1 },
+        "approved_for_publication": { "type": "boolean" }
+      }
+    },
+    "extensions": {
+      "type": "object",
+      "description": "Optional VGS-004 Corporate Release Gate v1.0 extension blocks.",
+      "properties": {
+        "VGS-004-IP": { "$ref": "#/$defs/ext_ip" },
+        "VGS-004-SEC": { "$ref": "#/$defs/ext_sec" },
+        "VGS-004-EVD": { "$ref": "#/$defs/ext_evd" },
+        "VGS-004-REL": { "$ref": "#/$defs/ext_rel" },
+        "VGS-004-CORP": { "$ref": "#/$defs/ext_corp" },
+        "VGS-004-DISC": { "$ref": "#/$defs/ext_disc" },
+        "VGS-004-SBOM": { "$ref": "#/$defs/ext_sbom" }
+      },
+      "additionalProperties": false
+    }
+  },
+  "$defs": {
+    "release_decision": {
+      "enum": ["PASS", "CONDITIONAL_PASS", "HOLD", "NOT_ASSESSED"]
+    },
+    "ext_ip": {
+      "type": "object",
+      "description": "VGS-004-IP: Intellectual Property, chain-of-title, and license governance.",
+      "properties": {
+        "division": { "type": ["string", "null"] },
+        "original_author_recorded": { "type": "boolean" },
+        "legal_owner": { "type": ["string", "null"] },
+        "assignment_status": { "enum": ["VERIFIED", "PENDING_LEGAL_CLOSURE", "SEPARATE_LEGAL_REVIEW", "MIXED", "UNKNOWN"] },
+        "assignment_evidence_ref": { "type": ["string", "null"] },
+        "third_party_deps_reviewed": { "type": "boolean" },
+        "patent_disclosure_status": { "enum": ["NOT_DECLARED", "DISCLOSED_PRIVATE", "PROVISIONAL_FILED", "HOLD_COUNSEL_REVIEW", "NONE"] },
+        "public_release_authorization": { "enum": ["APPROVED", "CONDITIONAL", "HOLD", "PENDING_REVIEW"] },
+        "evidence_sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" }
+      }
+    },
+    "ext_sec": {
+      "type": "object",
+      "description": "VGS-004-SEC: Security controls, secret hygiene, and vulnerability disclosure.",
+      "properties": {
+        "secret_scan_status": { "enum": ["PASS", "FAIL", "PENDING", "NOT_RUN"] },
+        "history_secret_scan_status": { "enum": ["PASS", "FAIL_REQUIRES_ROTATION", "PENDING", "NOT_RUN"] },
+        "push_protection_enabled": { "type": ["boolean", "null"] },
+        "private_vulnerability_reporting": { "type": ["boolean", "null"] },
+        "dependency_audit_status": { "enum": ["PASS", "WARN", "FAIL", "PENDING", "NOT_APPLICABLE"] },
+        "security_policy_file": { "type": ["string", "null"] },
+        "security_contact": { "type": ["string", "null"] },
+        "rotation_status": { "enum": ["NOT_REQUIRED", "OPEN_HUMAN_GATE", "ROTATED_VERIFIED"] },
+        "exception_register_ref": { "type": ["string", "null"] }
+      }
+    },
+    "ext_evd": {
+      "type": "object",
+      "description": "VGS-004-EVD: Evidence taxonomy, reproducibility, and claim substantiation.",
+      "properties": {
+        "verification_taxonomy_version": { "type": "string" },
+        "verified_local": { "type": "boolean" },
+        "verified_ci": { "type": "boolean" },
+        "verified_clean_host": { "type": "boolean" },
+        "open_gates": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "ci_workflow_ref": { "type": ["string", "null"] },
+        "ci_run_url": { "type": ["string", "null"] },
+        "hardware_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["claim", "status"],
+            "properties": {
+              "claim": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["CLAIMED", "OPEN_GATE", "NOT_CLAIMED", "VERIFIED"] },
+              "evidence_id": { "type": ["string", "null"], "pattern": "^VKLM-EVD-[0-9]{3}$" }
+            }
+          }
+        },
+        "certification_claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["claim", "status"],
+            "properties": {
+              "claim": { "type": "string", "minLength": 1 },
+              "status": { "enum": ["CLAIMED", "OPEN_GATE", "NOT_CLAIMED", "VERIFIED"] },
+              "evidence_id": { "type": ["string", "null"], "pattern": "^VKLM-EVD-[0-9]{3}$" }
+            }
+          }
+        },
+        "artifact_hashes": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "pattern": "^[a-fA-F0-9]{64}$" }
+        }
+      }
+    },
+    "ext_rel": {
+      "type": "object",
+      "description": "VGS-004-REL: Corporate Release Gate decision, signing, and rollback.",
+      "properties": {
+        "gate_version": { "type": "string" },
+        "release_decision": { "$ref": "#/$defs/release_decision" },
+        "release_channel": { "enum": ["DISCOVERY", "ALPHA", "PREVIEW", "RC", "GA", "INTERNAL", "ARCHIVED"] },
+        "signing_status": { "enum": ["SIGNED_VERIFIED", "UNSIGNED_OPEN_GATE", "NOT_APPLICABLE"] },
+        "provenance_ref": { "type": ["string", "null"] },
+        "rollback_plan_documented": { "type": "boolean" },
+        "freeze_tag": { "type": ["string", "null"] },
+        "approvers": {
+          "type": "array",
+          "items": { "type": "string" }
+        }
+      }
+    },
+    "ext_corp": {
+      "type": "object",
+      "description": "VGS-004-CORP: Corporate entity, incorporation disclaimer, and public PII hygiene.",
+      "properties": {
+        "legal_entity": { "type": "string" },
+        "governing_statute": { "type": "string" },
+        "jurisdiction": { "type": "string" },
+        "incorporation_status": { "enum": ["VERIFIED", "REPORTED", "PENDING"] },
+        "counsel_review_status": { "enum": ["APPROVED", "PENDING_COUNSEL_REVIEW", "SEPARATE_LEGAL_REVIEW", "NOT_REQUIRED"] },
+        "public_pii_redacted": { "type": "boolean" },
+        "trademark_notice_present": { "type": "boolean" }
+      }
+    },
+    "ext_disc": {
+      "type": "object",
+      "description": "VGS-004-DISC: Canonical repository discovery, mirrors, and AI boundary.",
+      "properties": {
+        "canonical_repo_url": { "type": ["string", "null"] },
+        "mirror_of": { "type": ["string", "null"] },
+        "pinned_profile_repo": { "type": "boolean" },
+        "llms_txt_ref": { "type": ["string", "null"] },
+        "no_execution_authority_confirmed": { "const": true },
+        "brand_positioning_aligned": { "type": "boolean" }
+      }
+    },
+    "ext_sbom": {
+      "type": "object",
+      "description": "VGS-004-SBOM: Software Bill of Materials metadata and license scan.",
+      "properties": {
+        "available": { "type": "boolean" },
+        "format": { "enum": ["CycloneDX", "SPDX", "NONE", null] },
+        "spec_version": { "type": ["string", "null"] },
+        "path": { "type": ["string", "null"] },
+        "sha256": { "type": ["string", "null"], "pattern": "^[a-fA-F0-9]{64}$" },
+        "generated_at": { "type": ["string", "null"] },
+        "license_scan_complete": { "type": "boolean" }
+      }
+    }
   }
 }

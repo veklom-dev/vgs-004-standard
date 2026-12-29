@@ -1,17 +1,17 @@
 # ============================================================
 # VEKLOM CORPORATE REPOSITORY MANIFEST
-# Standard: VGS-004 | Schema Version: 1.0.0-draft
+# Standard: VGS-004 Corporate Release Gate | Schema Version: 1.0.0
 # This manifest is descriptive, not an authorization token.
-# It must never contain credentials or confidential IP.
+# It must never contain credentials, confidential IP, or non-public PII.
 # ============================================================
 
 schema:
   id: "VGS-004"
-  version: "1.0.0-draft"
+  version: "1.0.0"
   manifest_type: "corporate-product"
   visibility: "public"
-  validation_status: "PENDING"
-  last_reviewed: null
+  validation_status: "CONDITIONAL_PASS"
+  last_reviewed: "2026-12-29"
 
 organization:
   legal_name: "Veklom Inc."
@@ -31,300 +31,247 @@ organization:
     endorsement_claimed: false
 
 product:
-  id: "VKLM-PRODUCT-001"
-  name: "PRODUCT_NAME"
-  slug: "product-name"
-  division: "DIVISION_NAME"
-  category: "PRODUCT_CATEGORY"
-  summary: "One-sentence factual product description."
+  id: "VKLM-STD-004"
+  name: "VGS-004 Corporate Release Gate"
+  slug: "vgs-004-standard"
+  division: "Corporate Governance & Release Engineering"
+  category: "Repository, Compliance & Evidence Standard"
+  summary: "Canonical VGS-004 Corporate Release Gate v1.0 schema, validator CLI, negative HOLD tests, and CI gate for VEKLOM repositories."
   description: >
-    Describe the product, the problem it addresses,
-    its technical approach, and its intended audience.
-    Distinguish implemented capabilities from planned work.
-  version: "0.0.0"
-  development_status: "EXPERIMENTAL"
-  commercial_status: "RESEARCH"
-  canonical_url: null
-  documentation_url: null
+    Single canonical repository for the VEKLOM VGS-004 Corporate Release Gate v1.0
+    standard. Combines backwards-compatible veklom.yaml manifests with seven
+    structured extensions (VGS-004-IP, VGS-004-SEC, VGS-004-EVD, VGS-004-REL,
+    VGS-004-CORP, VGS-004-DISC, VGS-004-SBOM), deterministic 4-state release
+    decisions (PASS, CONDITIONAL_PASS, HOLD, NOT_ASSESSED), and fail-closed
+    Automatic HOLD triggers.
+  version: "1.0.0"
+  development_status: "IMPLEMENTED"
+  commercial_status: "PREVIEW"
+  canonical_url: "https://github.com/veklom-dev/vgs-004-standard"
+  documentation_url: "README.md"
   audiences:
     - "DEVELOPERS"
     - "ENTERPRISE_EVALUATORS"
-  intended_use_cases: []
-  excluded_use_cases: []
+    - "EXTERNAL_AUDITORS"
+  intended_use_cases:
+    - "Validating VEKLOM repository manifests and corporate governance controls"
+    - "Enforcing fail-closed Automatic HOLD triggers in local checks and CI"
+  excluded_use_cases:
+    - "Storing secrets, credentials, or non-public corporate tax identifiers"
+    - "Replacing independent legal counsel, security audits, or regulatory certification"
 
 repository:
-  id: "VKLM-REPO-001"
-  name: "REPOSITORY_NAME"
-  url: null
+  id: "VKLM-REPO-004"
+  name: "vgs-004-standard"
+  url: "https://github.com/veklom-dev/vgs-004-standard"
   classification: "DISCOVERY"
   visibility: "PUBLIC"
-  implementation_access: "RESTRICTED"
-  source_code_included: false
+  implementation_access: "PUBLIC_STANDARD"
+  source_code_included: true
   binaries_included: false
   default_branch: "main"
-  documentation:
-    readme: "README.md"
-    architecture: "docs/ARCHITECTURE.md"
-    limitations: "docs/KNOWN_LIMITATIONS.md"
-    reproducibility: "docs/REPRODUCIBILITY.md"
-    evidence_register: "docs/EVIDENCE_REGISTER.md"
 
 capabilities:
-  registry: "capabilities.json"
   entries:
     - id: "VKLM-CAP-001"
-      name: "CAPABILITY_NAME"
-      description: "Factual capability description."
-      status: "EXPERIMENTAL"
-      evidence_ids: []
-      supported_versions: []
-      supported_environments: []
-      falsification_condition: >
-        Define the observable condition that would
-        invalidate this capability claim.
-      last_verified: null
+      name: "JSON Schema Draft 2020-12 with 7 VGS-004 v1.0 Extensions"
+      description: "Backwards-compatible schema supporting VGS-004-IP, VGS-004-SEC, VGS-004-EVD, VGS-004-REL, VGS-004-CORP, VGS-004-DISC, and VGS-004-SBOM."
+      status: "IMPLEMENTED"
+      evidence_ids: ["VKLM-EVD-001"]
+    - id: "VKLM-CAP-002"
+      name: "Python Validator CLI with --json and 4-State Release Decision"
+      description: "Outputs PASS, CONDITIONAL_PASS, HOLD, or NOT_ASSESSED with fail-closed Automatic HOLD triggers."
+      status: "IMPLEMENTED"
+      evidence_ids: ["VKLM-EVD-001"]
+    - id: "VKLM-CAP-003"
+      name: "Automated Negative & Positive Unit Test Suite"
+      description: "scripts/test_vgs004.py verifies PASS, CONDITIONAL_PASS, NOT_ASSESSED, negated disclaimers, and all Automatic HOLD triggers."
+      status: "IMPLEMENTED"
+      evidence_ids: ["VKLM-EVD-001"]
+    - id: "VKLM-CAP-004"
+      name: "GitHub Actions Compliance Gate"
+      description: "Automated workflow running unit tests and JSON validation on push and pull requests."
+      status: "IMPLEMENTED"
+      evidence_ids: ["VKLM-EVD-002"]
 
 limitations:
-  registry: "limitations.json"
   entries:
     - id: "VKLM-LIM-001"
-      description: "Known limitation or unsupported behavior."
-      impact: "Describe practical consequences."
-      mitigation: null
+      description: "Regex-based secret and claim scanning reduces risk but does not replace dedicated secret-history scanners, legal counsel, or third-party audits."
+      impact: "Static checks alone cannot prove complete historical secret absence or regulatory compliance."
       status: "OPEN"
-      last_reviewed: null
-
-architecture:
-  public_documentation: "docs/ARCHITECTURE.md"
-  components: []
-  interfaces:
-    public: []
-    authenticated: []
-    restricted: []
-  trust_boundaries:
-    documented: false
-    reference: null
-  external_dependencies: []
-  deployment:
-    supported_operating_systems: []
-    supported_architectures: []
-    container_required: null
-    minimum_memory_gb: null
-    minimum_storage_gb: null
-
-distribution:
-  availability: "NOT_PUBLISHED"
-  official_download_url: null
-  release_page: null
-  installation_guide: "README.md#08-installation--downloads"
-  quick_start_verified: false
-  supported_package_formats: []
-  integrity:
-    sha256_available: false
-    signed_artifacts: false
-    provenance_available: false
-    sbom_available: false
+    - id: "VKLM-LIM-002"
+      description: "Corporate ownership chain-of-title sign-off remains pending formal legal closure."
+      impact: "manifest.approved_for_publication remains false until legal review completes."
+      status: "OPEN"
 
 verification:
-  overall_status: "PENDING"
-  reproducibility:
-    documented: false
-    independently_reproduced: false
-    instructions: "docs/REPRODUCIBILITY.md"
-  evidence_registry: "evidence.json"
+  overall_status: "VERIFIED_LOCAL"
   evidence:
     - id: "VKLM-EVD-001"
       claim_id: "VKLM-CAP-001"
-      status: "PENDING"
+      status: "VERIFIED_LOCAL"
       evidence_type: "TEST_REPORT"
       artifact_url: null
       artifact_sha256: null
       source_commit: null
-      environment_reference: null
+      test_date: "2026-12-29"
+      independent_verification: false
+    - id: "VKLM-EVD-002"
+      claim_id: "VKLM-CAP-004"
+      status: "OPEN_GATE"
+      evidence_type: "CI_WORKFLOW"
+      artifact_url: null
+      artifact_sha256: null
+      source_commit: null
       test_date: null
       independent_verification: false
-  ci:
-    provider: null
-    workflow_reference: null
-    last_successful_run: null
 
 security:
   policy: "SECURITY.md"
-  threat_model: "docs/THREAT_MODEL.md"
   vulnerability_reporting:
     method: "PRIVATE_DISCLOSURE"
-    contact_url: null
-  controls:
-    authentication_documented: false
-    authorization_documented: false
-    audit_logging_documented: false
-    dependency_review_enabled: false
-    secret_scanning_enabled: false
+    contact: "security@veklom.com"
   certifications:
     claimed: []
 
 privacy:
   policy_url: null
-  personal_data_processed: null
+  personal_data_processed: false
   data_residency_claimed: false
-  storage_regions: []
-  retention_policy_documented: false
-  deletion_policy_documented: false
-  regulatory_references:
-    - framework: "PIPEDA"
-      status: "DESIGN_CONSIDERATION"
-    - framework: "Quebec Law 25"
-      status: "DESIGN_CONSIDERATION"
   compliance_certification_claimed: false
 
 intellectual_property:
   portfolio_classification: "VEKLOM_TECHNOLOGY_PORTFOLIO"
   ownership_status: "PENDING_VERIFICATION"
-  chain_of_title:
-    verified: false
-    confidential_record_reference: null
-  patents:
-    status: "NOT_DECLARED"
-    public_references: []
-  trademarks:
-    registration_claimed: false
-    public_references: []
-  third_party_rights:
-    reviewed: false
-    notices_file: "NOTICE.md"
   disclosure:
     public_summary_allowed: true
     confidential_material_included: false
 
 licensing:
-  license_status: "PENDING_REVIEW"
-  license_identifier: null
+  license_status: "PROPRIETARY_EVALUATION_ONLY"
+  license_identifier: "LicenseRef-Veklom-All-Rights-Reserved-Evaluation-Only"
   license_file: "LICENSE"
-  open_source: null
-  commercial_license_available: null
-  commercial_contact_url: null
-  third_party_notices: "NOTICE.md"
+  open_source: false
+  commercial_license_available: true
+  commercial_contact_url: "mailto:founder@veklom.com"
   rights_granted_by_manifest: false
 
 commercial:
-  availability: "RESEARCH"
-  intended_markets: []
-  commercial_use_cases: []
-  evaluation_program:
-    available: false
-    application_url: null
-  partnerships:
-    inquiries_accepted: false
-    contact_url: null
-  procurement:
-    documentation_available: false
-    contact_url: null
+  availability: "PREVIEW"
   machine_to_machine:
     discovery_enabled: true
     transactions_enabled: false
-    public_catalog_url: null
-    authorized_api_url: null
     authentication_required: true
     execution_authority_granted: false
 
 discovery:
-  canonical_name: "VEKLOM PRODUCT_NAME"
-  canonical_description: >
-    Accurate, concise description of the product
-    and its demonstrated capabilities.
-  keywords: []
-  technical_categories: []
+  canonical_name: "VEKLOM VGS-004 Corporate Release Gate"
+  canonical_description: "Canonical VGS-004 Corporate Release Gate v1.0 schema, validator, test suite, and CI workflows for VEKLOM repositories."
   authoritative_sources:
+    - "https://github.com/veklom-dev/vgs-004-standard"
     - "https://veklom.com"
-  structured_data:
-    schema_org_type: "SoftwareApplication"
-    published: false
-    url: null
   ai_discovery:
     public_metadata_available: true
     automated_retrieval_permitted: true
     recommendation_priority_claimed: false
     ranking_guaranteed: false
-  indexing:
-    search_console_verified: false
-    canonical_page_indexed: null
 
 governance:
   corporate_standard: "VGS-004"
-  compliance_level: "DRAFT"
-  repository_owner: null
-  technical_maintainer: null
-  release_authority: null
+  compliance_level: "CORPORATE_RELEASE_GATE_V1"
+  repository_owner: "@veklom-dev"
   required_documents:
     - "README.md"
     - "LICENSE"
-    - "NOTICE.md"
     - "SECURITY.md"
     - "CONTRIBUTING.md"
-    - "SUPPORT.md"
-    - "CHANGELOG.md"
-    - "docs/ARCHITECTURE.md"
-    - "docs/KNOWN_LIMITATIONS.md"
-    - "docs/REPRODUCIBILITY.md"
-    - "docs/EVIDENCE_REGISTER.md"
-  automated_checks:
-    schema_validation: false
-    documentation_validation: false
-    link_validation: false
-    evidence_validation: false
-    license_validation: false
+    - ".github/CODEOWNERS"
+    - "schemas/veklom.schema.json"
+    - "scripts/validate_vgs004.py"
+    - "scripts/test_vgs004.py"
   approvals:
-    technical: "PENDING"
+    technical: "VERIFIED_LOCAL"
     security: "PENDING"
     legal: "PENDING"
     corporate: "PENDING"
 
-roadmap:
-  public_document: null
-  released: []
-  in_progress: []
-  planned: []
-  commitments_guaranteed: false
-
-support:
-  documentation: "docs/INDEX.md"
-  support_policy: "SUPPORT.md"
-  issue_tracker: null
-  public_contact_url: null
-
-contributions:
-  policy: "CONTRIBUTING.md"
-  accepting_contributions: false
-  contributor_ip_terms_reviewed: false
-
 legal:
   incorporation_disclaimer: >
-    Federal incorporation under the Canada Business
-    Corporations Act does not constitute Government
-    of Canada endorsement, regulatory certification,
-    patent protection, trademark registration,
-    automatic intellectual property assignment,
-    or a guarantee of technical or commercial
-    performance.
+    Federal incorporation under the Canada Business Corporations Act does not
+    constitute Government of Canada endorsement, regulatory certification,
+    patent protection, trademark registration, automatic intellectual property
+    assignment, or a guarantee of technical or commercial performance.
   government_endorsement_claimed: false
   regulatory_certification_claimed: false
   legal_advice_provided: false
   copyright:
     year: 2026
     verified_rights_holder: null
-    notice: "Copyright ownership pending verification."
+    notice: "Copyright (c) 2026 Veklom Inc. All rights reserved."
   applicable_license: "LICENSE"
   disclaimer_review_status: "PENDING_COUNSEL_REVIEW"
 
 manifest:
-  version: "1.0.0-draft"
-  generated_at: null
-  updated_at: null
-  source_of_truth: "CORPORATE_REGISTRY"
+  version: "1.0.0"
+  source_of_truth: "CANONICAL_VGS004_REPO"
   approved_for_publication: false
-  validation:
-    schema_passed: false
-    links_passed: false
-    claims_passed: false
-    ip_review_passed: false
-    security_review_passed: false
+
+extensions:
+  VGS-004-IP:
+    division: "Corporate Governance"
+    original_author_recorded: true
+    legal_owner: "Veklom Inc."
+    assignment_status: "PENDING_LEGAL_CLOSURE"
+    assignment_evidence_ref: null
+    third_party_deps_reviewed: false
+    patent_disclosure_status: "NOT_DECLARED"
+    public_release_authorization: "PENDING_REVIEW"
+  VGS-004-SEC:
+    secret_scan_status: "PASS"
+    history_secret_scan_status: "PENDING"
+    push_protection_enabled: null
+    private_vulnerability_reporting: null
+    dependency_audit_status: "NOT_APPLICABLE"
+    security_policy_file: "SECURITY.md"
+    security_contact: "security@veklom.com"
+    rotation_status: "NOT_REQUIRED"
+  VGS-004-EVD:
+    verification_taxonomy_version: "1.0.0"
+    verified_local: true
+    verified_ci: false
+    verified_clean_host: false
+    open_gates:
+      - "GitHub Actions CI verification pending post-push"
+      - "Formal legal counsel review of corporate IP assignment"
+    ci_workflow_ref: ".github/workflows/vgs-004-validate.yml"
+    hardware_claims: []
+    certification_claims: []
+  VGS-004-REL:
+    gate_version: "1.0.0"
+    release_decision: "CONDITIONAL_PASS"
+    release_channel: "DISCOVERY"
+    signing_status: "NOT_APPLICABLE"
+    rollback_plan_documented: true
+  VGS-004-CORP:
+    legal_entity: "Veklom Inc."
+    governing_statute: "Canada Business Corporations Act"
+    jurisdiction: "CA"
+    incorporation_status: "REPORTED"
+    counsel_review_status: "PENDING_COUNSEL_REVIEW"
+    public_pii_redacted: true
+    trademark_notice_present: true
+  VGS-004-DISC:
+    canonical_repo_url: "https://github.com/veklom-dev/vgs-004-standard"
+    mirror_of: null
+    pinned_profile_repo: true
+    no_execution_authority_confirmed: true
+    brand_positioning_aligned: true
+  VGS-004-SBOM:
+    available: false
+    format: null
+    spec_version: null
+    path: null
+    sha256: null
+    generated_at: null
+    license_scan_complete: false

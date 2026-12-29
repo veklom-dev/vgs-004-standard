@@ -1,16 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="VEKLOM Master Mark">
-  <style>
-    .hex     { fill: none; stroke: #0B4F6C; stroke-width: 4.5; stroke-linejoin: miter; }
-    .bracket { fill: none; stroke: #06B6D4; stroke-width: 2.2; stroke-linecap: square; stroke-linejoin: miter; }
-    .v       { fill: #0B4F6C; }
-    @media (prefers-color-scheme: dark) {
-      .hex     { stroke: #FFFFFF; }
-      .bracket { stroke: #22D3EE; }
-      .v       { fill: #FFFFFF; }
-    }
-  </style>
-  <polygon class="hex" points="32,4 56,18 56,46 32,60 8,46 8,18" />
-  <polyline class="bracket" points="16,22 32,12.5 48,22" />
-  <polyline class="bracket" points="16,42 32,51.5 48,42" />
-  <path class="v" d="M18.5,21 H26.5 L32,36 L37.5,21 H45.5 L35,46 H29 Z" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" fill="none">
+  <rect width="64" height="64" fill="#0B1219" />
+  <polygon
+    points="32,7 53.65,19.5 53.65,44.5 32,57 10.35,44.5 10.35,19.5"
+    stroke="#FFFFFF"
+    stroke-width="3.6"
+    stroke-linejoin="miter"
+  />
+  <polyline
+    points="23.4,19.6 32,14.6 40.6,19.6"
+    stroke="#22D3EE"
+    stroke-width="1.35"
+    stroke-linejoin="miter"
+  />
+  <polyline
+    points="16.9,30.2 16.9,40.7 25.5,45.7"
+    stroke="#22D3EE"
+    stroke-width="1.35"
+    stroke-linejoin="miter"
+  />
+  <polyline
+    points="47.1,30.2 47.1,40.7 38.5,45.7"
+    stroke="#22D3EE"
+    stroke-width="1.35"
+    stroke-linejoin="miter"
+  />
+  <polygon
+    points="18,23.2 24.2,23.2 32,37.6 39.8,23.2 46,23.2 32,47.8"
+    fill="#FFFFFF"
+  />
 </svg>
