@@ -594,6 +594,30 @@ def validate_repo(root: Path, schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[s
         else "PASS"
     )
 
+    # 5b. Automatic HOLD: manifest self-declares an open security gate or release HOLD
+    ext_sec = ext_obj.get("VGS-004-SEC") if isinstance(ext_obj.get("VGS-004-SEC"), dict) else {}
+    ext_rel = ext_obj.get("VGS-004-REL") if isinstance(ext_obj.get("VGS-004-REL"), dict) else {}
+    if (
+        ext_sec.get("history_secret_scan_status") == "FAIL_REQUIRES_ROTATION"
+        or ext_sec.get("secret_scan_status") == "FAIL"
+        or ext_sec.get("rotation_status") == "OPEN_HUMAN_GATE"
+    ):
+        hold_triggers.append(make_hold(
+            "HOLD_SECRET_ROTATION_OPEN",
+            "VGS-004-SEC",
+            "extensions.VGS-004-SEC declares an open secret exposure / rotation gate (FAIL_REQUIRES_ROTATION, FAIL, or OPEN_HUMAN_GATE).",
+            "Rotate the exposed credential, purge history as needed, then set rotation_status to ROTATED_VERIFIED and re-scan.",
+            "veklom.yaml",
+        ))
+    if ext_rel.get("release_decision") == "HOLD":
+        hold_triggers.append(make_hold(
+            "HOLD_DECLARED_RELEASE_HOLD",
+            "VGS-004-REL",
+            "extensions.VGS-004-REL.release_decision is HOLD (manifest self-declares release hold).",
+            "Resolve the documented hold conditions and update release_decision after independent review.",
+            "veklom.yaml",
+        ))
+
     # 6. Required documents & SBOM checks
     gov_obj = data.get("governance") if isinstance(data.get("governance"), dict) else {}
     req_docs = gov_obj.get("required_documents") if isinstance(gov_obj.get("required_documents"), list) else []

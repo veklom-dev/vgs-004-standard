@@ -411,6 +411,21 @@ class TestVGS004Validator(unittest.TestCase):
             self.assertEqual(res["decision"], "HOLD")
             self.assertIn("HOLD_MISSING_EVIDENCE_FOR_VERIFIED", {h["code"] for h in res["hold_triggers"]})
 
+    def test_hold_self_declared_open_secret_rotation_and_release_hold(self) -> None:
+        cases = [
+            ("HOLD_SECRET_ROTATION_OPEN", "VGS-004-SEC", "history_secret_scan_status", "FAIL_REQUIRES_ROTATION"),
+            ("HOLD_SECRET_ROTATION_OPEN", "VGS-004-SEC", "rotation_status", "OPEN_HUMAN_GATE"),
+            ("HOLD_DECLARED_RELEASE_HOLD", "VGS-004-REL", "release_decision", "HOLD"),
+        ]
+        for code, ext, key, value in cases:
+            with self.subTest(code=code, key=key), tempfile.TemporaryDirectory() as tmp:
+                m = build_passing_manifest()
+                m["extensions"][ext][key] = value
+                repo = write_repo(Path(tmp), m, build_full_readme())
+                res = vgs.validate_repo(repo)
+                self.assertEqual(res["decision"], "HOLD", res)
+                self.assertIn(code, {h["code"] for h in res["hold_triggers"]})
+
     def test_hold_invalid_schema(self) -> None:
         m = copy.deepcopy(build_passing_manifest())
         m["commercial"]["machine_to_machine"]["execution_authority_granted"] = True

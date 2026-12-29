@@ -73,6 +73,7 @@ Any of the following immediately forces decision **`HOLD`** (exit code `1`):
 5. **Unsupported hardware or regulatory certification claim** (`HOLD_UNSUPPORTED_CLAIM`) — claims such as FIPS, SOC 2, ISO 27001, Lean 4 proof completion, or bare-metal/TPM/PKU verification without matching strong evidence (`CI_VERIFIED`, `VERIFIED_CI`, `VERIFIED_CLEAN_HOST`, or `INDEPENDENTLY_REPRODUCED`). Negated disclaimers and fenced examples are excluded.
 6. **Missing or pending evidence for a `VERIFIED` capability** (`HOLD_MISSING_EVIDENCE_FOR_VERIFIED`).
 7. **Schema validation failure** (`HOLD_SCHEMA_INVALID`).
+8. **Self-declared open secret-rotation gate** (`HOLD_SECRET_ROTATION_OPEN`: `VGS-004-SEC` `FAIL_REQUIRES_ROTATION` / `FAIL` / `OPEN_HUMAN_GATE`) or **self-declared release hold** (`HOLD_DECLARED_RELEASE_HOLD`: `VGS-004-REL.release_decision: HOLD`).
 
 ---
 
