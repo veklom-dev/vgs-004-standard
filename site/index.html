@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en-CA">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>VGS-004 Corporate Release Gate Standard v1.0 (standard.veklom.com)</title>
+  <meta name="description" content="Official VGS-004 Corporate Release Gate v1.0 schema and automated policy validator by Veklom Inc. (CBCA #1846466-9). Interactive veklom.yaml validator." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 56,18 56,46 32,60 8,46 8,18' fill='%230B1219' stroke='%2322D3EE' stroke-width='5'/%3E%3Cpolygon points='19,21 27,21 32,35 37,21 45,21 32,48' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./kit/veklom-ecosystem-kit.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body class="vk-page-body">
+  <div id="vk-header"></div>
+
+  <main>
+    <section class="vk-hero-band">
+      <div class="vk-container vk-hero-grid">
+        <div>
+          <div class="vk-eyebrow vk-mono" id="p-eyebrow">
+            VEKLOM INC. · CBCA #1846466-9 · VGS-004 RELEASE GATE v1.0
+          </div>
+          <h1 id="p-title">
+            Machine-verifiable release governance — <span class="vk-accent">zero unsupported claims, zero leaked secrets.</span>
+          </h1>
+          <p class="vk-lead" id="p-lead">
+            VGS-004 Corporate Release Gate v1.0 defines the canonical <code>veklom.yaml</code> schema and deterministic CI policy gate used across every VEKLOM repository — emitting <code>PASS</code>, <code>CONDITIONAL_PASS</code>, or fail-closed <code>HOLD</code> decisions.
+          </p>
+          <div class="vk-cta-row">
+            <a class="vk-btn vk-btn-primary" href="#demo" id="p-cta-demo">Validate Manifest Live ↓</a>
+            <a class="vk-btn" href="#downloads" id="p-cta-dl">Download Schema &amp; CLI</a>
+            <a class="vk-btn" href="#monetization" id="p-cta-join">Sign Up &amp; Join</a>
+          </div>
+          <div class="vk-proof-bar vk-mono">
+            <span><strong>21</strong> Required Gate Sections</span>
+            <span><strong>10,000</strong> Free Validations / mo</span>
+            <span><strong>$0.00</strong> Blocked Leaks (HOLD)</span>
+            <span><strong>$49/mo</strong> Auto-Cap</span>
+          </div>
+        </div>
+
+        <div class="vk-card vk-demo-box" id="demo">
+          <div class="vk-demo-head">
+            <div>
+              <div class="vk-kicker" id="p-demo-kicker">LIVE VGS-004 MANIFEST VALIDATOR</div>
+              <div class="vk-demo-sub" id="p-demo-sub">Validate veklom.yaml policy invariants &amp; seal attestation on Cloudflare Edge</div>
+            </div>
+            <div id="p-demo-cue"></div>
+          </div>
+
+          <label class="vk-stat-label" for="vgs-yaml" style="display:block;margin-top:10px;" id="lbl-yaml">veklom.yaml Manifest Input</label>
+          <textarea id="vgs-yaml" class="vk-textarea" style="min-height:130px;">schema:
+  id: "VGS-004"
+  version: "1.0.0"
+organization:
+  legal_name: "Veklom Inc."
+  brand_name: "VEKLOM"
+  government_endorsement_claimed: false
+  regulatory_certification_claimed: false
+capabilities:
+  - id: "VKLM-CAP-001"
+    status: "VERIFIED"
+    evidence_ids: ["RCPT-1410"]</textarea>
+
+          <div class="vk-demo-btns">
+            <button type="button" class="vk-btn vk-btn-primary" id="btn-validate">Run VGS-004 Gate + Seal Edge</button>
+            <button type="button" class="vk-btn" id="btn-load-valid">Load Valid Sample</button>
+            <button type="button" class="vk-btn vk-btn-danger" id="btn-load-hold">Load Unsupported Claim (HOLD)</button>
+          </div>
+
+          <div class="vk-stat-label" style="margin:12px 0 6px;" id="p-out-label">Gate Verdict &amp; Edge Digest</div>
+          <pre id="p-demo-out" class="vk-console">Ready. Edit veklom.yaml above or click "Run VGS-004 Gate + Seal Edge".</pre>
+        </div>
+      </div>
+    </section>
+
+    <div id="vk-telemetry"></div>
+    <div id="vk-downloads"></div>
+    <div id="vk-metering"></div>
+    <div id="vk-monetization"></div>
+  </main>
+
+  <div id="vk-footer"></div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
