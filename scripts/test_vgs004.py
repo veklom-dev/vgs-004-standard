@@ -9,6 +9,7 @@ Run: python scripts/test_vgs004.py
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import subprocess
 import sys
@@ -425,6 +426,127 @@ class TestVGS004Validator(unittest.TestCase):
                 res = vgs.validate_repo(repo)
                 self.assertEqual(res["decision"], "HOLD", res)
                 self.assertIn(code, {h["code"] for h in res["hold_triggers"]})
+
+    def test_hold_self_declared_open_secret_rotation_and_release_hold_normalized(self) -> None:
+        cases = [
+            ("HOLD_SECRET_ROTATION_OPEN", "VGS-004-SEC", "history_secret_scan_status", "  fail_requires_rotation "),
+            ("HOLD_SECRET_ROTATION_OPEN", "VGS-004-SEC", "secret_scan_status", " fail "),
+            ("HOLD_SECRET_ROTATION_OPEN", "VGS-004-SEC", "rotation_status", " Open_Human_Gate "),
+            ("HOLD_DECLARED_RELEASE_HOLD", "VGS-004-REL", "release_decision", "  hold  "),
+        ]
+        for code, ext, key, value in cases:
+            with self.subTest(code=code, key=key), tempfile.TemporaryDirectory() as tmp:
+                m = build_passing_manifest()
+                m["extensions"][ext][key] = value
+                repo = write_repo(Path(tmp), m, build_full_readme())
+                res = vgs.validate_repo(repo)
+                self.assertEqual(res["decision"], "HOLD", res)
+                self.assertIn(code, {h["code"] for h in res["hold_triggers"]})
+
+    def _init_git_repo(self, repo: Path) -> str:
+        subprocess.run(["git", "-C", str(repo), "init", "-b", "main"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.email", "test@veklom.com"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "config", "user.name", "Veklom Test"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "add", "-A"], check=True, capture_output=True)
+        subprocess.run(["git", "-C", str(repo), "commit", "-m", "init"], check=True, capture_output=True)
+        return subprocess.run(
+            ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+        ).stdout.strip()
+
+    def test_authenticity_positive_real_file_sha256_and_head_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            artifact = repo / "evidence" / "receipt.json"
+            artifact.parent.mkdir(parents=True, exist_ok=True)
+            artifact.write_text('{"ok": true}\n', encoding="utf-8")
+            real_sha = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            write_repo(repo, build_passing_manifest(), build_full_readme())
+            head_sha = self._init_git_repo(repo)
+
+            m = build_passing_manifest()
+            m["verification"]["evidence"][0]["artifact_url"] = "evidence/receipt.json"
+            m["verification"]["evidence"][0]["artifact_sha256"] = real_sha
+            m["verification"]["evidence"][0]["source_commit"] = head_sha
+            (repo / "veklom.yaml").write_text(yaml.safe_dump(m, sort_keys=False), encoding="utf-8")
+
+            res = vgs.validate_repo(repo)
+            self.assertEqual(res["decision"], "PASS", res)
+            ev_check = res["evidence_checks"][0]
+            self.assertEqual(ev_check["artifact_check"], "EXISTS")
+            self.assertEqual(ev_check["hash_check"], "MATCH")
+            self.assertEqual(ev_check["commit_check"], "EXACT_HEAD")
+
+    def test_authenticity_hold_tampered_sha256(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            artifact = repo / "evidence" / "receipt.json"
+            artifact.parent.mkdir(parents=True, exist_ok=True)
+            artifact.write_text('{"ok": true}\n', encoding="utf-8")
+            real_sha = hashlib.sha256(artifact.read_bytes()).hexdigest()
+            tampered_sha = ("0" if real_sha[0] != "0" else "1") + real_sha[1:]
+            m = build_passing_manifest()
+            m["verification"]["evidence"][0]["artifact_url"] = "evidence/receipt.json"
+            m["verification"]["evidence"][0]["artifact_sha256"] = tampered_sha
+            write_repo(repo, m, build_full_readme())
+
+            res = vgs.validate_repo(repo)
+            self.assertEqual(res["decision"], "HOLD", res)
+            self.assertIn("HOLD_EVIDENCE_HASH_MISMATCH", {h["code"] for h in res["hold_triggers"]})
+
+    def test_authenticity_hold_malformed_or_truncated_sha256(self) -> None:
+        for bad_hash in ("deadbeef", "a" * 63, "z" * 64):
+            with self.subTest(bad_hash=bad_hash), tempfile.TemporaryDirectory() as tmp:
+                m = build_passing_manifest()
+                m["verification"]["evidence"][0]["artifact_sha256"] = bad_hash
+                repo = write_repo(Path(tmp), m, build_full_readme())
+                res = vgs.validate_repo(repo)
+                self.assertEqual(res["decision"], "HOLD", res)
+                self.assertIn("HOLD_EVIDENCE_HASH_INVALID", {h["code"] for h in res["hold_triggers"]})
+
+    def test_authenticity_hold_missing_local_artifact_and_traversal(self) -> None:
+        for ref in ("evidence/does-not-exist.json", "../outside.json"):
+            with self.subTest(ref=ref), tempfile.TemporaryDirectory() as tmp:
+                m = build_passing_manifest()
+                m["verification"]["evidence"][0]["artifact_path"] = ref
+                repo = write_repo(Path(tmp), m, build_full_readme())
+                res = vgs.validate_repo(repo)
+                self.assertEqual(res["decision"], "HOLD", res)
+                self.assertIn("HOLD_EVIDENCE_ARTIFACT_MISSING", {h["code"] for h in res["hold_triggers"]})
+
+    def test_authenticity_hold_fabricated_commit_sha(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            m = build_passing_manifest()
+            m["verification"]["evidence"][0]["source_commit"] = "deadbeef" * 5
+            write_repo(repo, m, build_full_readme())
+            self._init_git_repo(repo)
+
+            res = vgs.validate_repo(repo)
+            self.assertEqual(res["decision"], "HOLD", res)
+            self.assertIn("HOLD_EVIDENCE_COMMIT_UNKNOWN", {h["code"] for h in res["hold_triggers"]})
+
+    def test_authenticity_warn_diverged_commit(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp)
+            write_repo(repo, build_passing_manifest(), build_full_readme())
+            self._init_git_repo(repo)
+            subprocess.run(["git", "-C", str(repo), "checkout", "-b", "side"], check=True, capture_output=True)
+            (repo / "side.txt").write_text("side\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(repo), "add", "side.txt"], check=True, capture_output=True)
+            subprocess.run(["git", "-C", str(repo), "commit", "-m", "side"], check=True, capture_output=True)
+            side_sha = subprocess.run(
+                ["git", "-C", str(repo), "rev-parse", "HEAD"], check=True, capture_output=True, text=True
+            ).stdout.strip()
+            subprocess.run(["git", "-C", str(repo), "checkout", "main"], check=True, capture_output=True)
+
+            m = build_passing_manifest()
+            m["verification"]["evidence"][0]["source_commit"] = side_sha
+            (repo / "veklom.yaml").write_text(yaml.safe_dump(m, sort_keys=False), encoding="utf-8")
+
+            res = vgs.validate_repo(repo)
+            self.assertEqual(res["decision"], "CONDITIONAL_PASS", res)
+            self.assertEqual(res["evidence_checks"][0]["commit_check"], "DIVERGED")
+            self.assertIn("WARN_EVIDENCE_COMMIT_DIVERGED", {w["code"] for w in res["warnings"]})
 
     def test_hold_invalid_schema(self) -> None:
         m = copy.deepcopy(build_passing_manifest())

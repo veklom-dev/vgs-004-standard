@@ -19,8 +19,10 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -215,6 +217,190 @@ def find_unsupported_text_claims(
     return hits
 
 
+SHA256_RE = re.compile(r"^[a-fA-F0-9]{64}$")
+SHELL_CMD_PREFIX_RE = re.compile(
+    r"^(?:npm|npx|node|python|python3|pytest|cargo|go|git|bash|sh|powershell|pwsh|curl|make|vitest|jest|tsc|eslint)\s",
+    re.IGNORECASE,
+)
+
+
+def compute_sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest().lower()
+
+
+def is_local_artifact_ref(ref: str) -> bool:
+    """Return True if ref looks like a local relative file path (not URL or shell command)."""
+    val = ref.strip()
+    if not val:
+        return False
+    low = val.lower()
+    if low.startswith(("http://", "https://", "mailto:", "ftp://", "ssh://", "git://")):
+        return False
+    if SHELL_CMD_PREFIX_RE.match(val):
+        return False
+    if any(ch in val for ch in ("|", "`", ";", "\n", "\r", "$(")):
+        return False
+    if " " in val and not val.endswith((".json", ".md", ".txt", ".jsonl", ".yaml", ".yml", ".ts", ".mjs", ".js", ".py", ".rs", ".toml", ".log", ".csv")):
+        return False
+    return True
+
+
+def verify_evidence_authenticity(
+    root: Path,
+    evidence_list: list[Any],
+) -> tuple[list[dict[str, str]], list[dict[str, str]], list[dict[str, Any]]]:
+    """Verify local evidence artifacts (existence + SHA-256) and git source_commit authenticity."""
+    holds: list[dict[str, str]] = []
+    warns: list[dict[str, str]] = []
+    records: list[dict[str, Any]] = []
+
+    is_git_repo = (root / ".git").exists()
+    head_sha: str | None = None
+    if is_git_repo:
+        proc = subprocess.run(
+            ["git", "-C", str(root), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        if proc.returncode == 0:
+            head_sha = proc.stdout.strip().lower()
+
+    for ev in evidence_list:
+        if not isinstance(ev, dict):
+            continue
+        eid = str(ev.get("id", "<unknown>"))
+        status_norm = str(ev.get("status", "")).strip().upper()
+        is_non_pending = status_norm not in {"", "PENDING", "OPEN_GATE"}
+
+        rec: dict[str, Any] = {
+            "id": eid,
+            "status": status_norm or None,
+            "artifact_check": "SKIPPED",
+            "hash_check": "SKIPPED",
+            "commit_check": "SKIPPED",
+        }
+
+        # 1. Artifact SHA-256 format check when non-PENDING
+        raw_hash = ev.get("artifact_sha256")
+        expected_hash: str | None = None
+        if raw_hash is not None and str(raw_hash).strip() != "":
+            h_str = str(raw_hash).strip().lower()
+            if is_non_pending and not SHA256_RE.match(h_str):
+                rec["hash_check"] = "INVALID_FORMAT"
+                holds.append(make_hold(
+                    "HOLD_EVIDENCE_HASH_INVALID",
+                    "VGS-004-EVD",
+                    f"Evidence {eid} has malformed/truncated artifact_sha256 (expected 64 hex chars).",
+                    "Compute and record the full 64-character SHA-256 hex digest or set artifact_sha256 to null if unavailable.",
+                    f"veklom.yaml:{eid}",
+                ))
+            elif SHA256_RE.match(h_str):
+                expected_hash = h_str
+
+        # 2. Local artifact existence & SHA-256 disk check when non-PENDING
+        raw_ref = ev.get("artifact_path") if ev.get("artifact_path") not in (None, "") else ev.get("artifact_url")
+        if is_non_pending and isinstance(raw_ref, str) and is_local_artifact_ref(raw_ref):
+            clean_ref = raw_ref.strip().split("#", 1)[0].split("?", 1)[0].replace("\\", "/")
+            if clean_ref.startswith("./"):
+                clean_ref = clean_ref[2:]
+            target = (root / clean_ref).resolve()
+            try:
+                in_repo = target.is_relative_to(root)
+            except AttributeError:
+                in_repo = str(target).startswith(str(root))
+            if not in_repo or not target.exists() or not target.is_file():
+                rec["artifact_check"] = "MISSING"
+                holds.append(make_hold(
+                    "HOLD_EVIDENCE_ARTIFACT_MISSING",
+                    "VGS-004-EVD",
+                    f"Evidence {eid} references missing local artifact '{clean_ref}'.",
+                    "Commit/restore the referenced artifact inside the repository or downgrade the evidence status to PENDING.",
+                    f"veklom.yaml:{eid}",
+                ))
+            else:
+                rec["artifact_check"] = "EXISTS"
+                if expected_hash is not None:
+                    actual_hash = compute_sha256(target)
+                    rec["actual_sha256"] = actual_hash
+                    if actual_hash != expected_hash:
+                        rec["hash_check"] = "MISMATCH"
+                        holds.append(make_hold(
+                            "HOLD_EVIDENCE_HASH_MISMATCH",
+                            "VGS-004-EVD",
+                            f"Evidence {eid} artifact '{clean_ref}' SHA-256 mismatch (expected {expected_hash[:12]}..., got {actual_hash[:12]}...).",
+                            "Investigate artifact tampering or regenerate the receipt hash after verifying the artifact contents.",
+                            f"veklom.yaml:{eid}",
+                        ))
+                    else:
+                        rec["hash_check"] = "MATCH"
+
+        # 3. Git source_commit authenticity check
+        raw_commit = ev.get("source_commit")
+        if isinstance(raw_commit, str) and raw_commit.strip():
+            commit_ref = raw_commit.strip()
+            if not is_git_repo:
+                rec["commit_check"] = "NO_GIT_REPO"
+            else:
+                t_proc = subprocess.run(
+                    ["git", "-C", str(root), "cat-file", "-t", commit_ref],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                obj_type = t_proc.stdout.strip().lower() if t_proc.returncode == 0 else ""
+                resolved_sha: str | None = None
+                if obj_type in {"commit", "tag"}:
+                    r_proc = subprocess.run(
+                        ["git", "-C", str(root), "rev-parse", f"{commit_ref}^{{commit}}"],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    if r_proc.returncode == 0:
+                        resolved_sha = r_proc.stdout.strip().lower()
+                if not resolved_sha:
+                    rec["commit_check"] = "UNKNOWN"
+                    holds.append(make_hold(
+                        "HOLD_EVIDENCE_COMMIT_UNKNOWN",
+                        "VGS-004-EVD",
+                        f"Evidence {eid} references source_commit '{commit_ref}' which does not exist in git history.",
+                        "Correct source_commit to a real commit SHA in repository history or set it to null if unrecorded.",
+                        f"veklom.yaml:{eid}",
+                    ))
+                else:
+                    rec["resolved_commit"] = resolved_sha
+                    if head_sha and resolved_sha == head_sha:
+                        rec["commit_check"] = "EXACT_HEAD"
+                    elif head_sha:
+                        a_proc = subprocess.run(
+                            ["git", "-C", str(root), "merge-base", "--is-ancestor", resolved_sha, head_sha],
+                            capture_output=True,
+                            text=True,
+                            check=False,
+                        )
+                        if a_proc.returncode == 0:
+                            rec["commit_check"] = "ANCESTOR"
+                        else:
+                            rec["commit_check"] = "DIVERGED"
+                            warns.append(make_warning(
+                                "WARN_EVIDENCE_COMMIT_DIVERGED",
+                                "VGS-004-EVD",
+                                f"Evidence {eid} source_commit '{commit_ref}' exists in git but is not an ancestor of HEAD.",
+                                f"veklom.yaml:{eid}",
+                            ))
+                    else:
+                        rec["commit_check"] = "EXISTS_NO_HEAD"
+
+        records.append(rec)
+
+    return holds, warns, records
+
+
 def make_warning(code: str, control: str, message: str, location: str = "") -> dict[str, str]:
     item = {"code": code, "severity": "WARN", "control": control, "message": message}
     if location:
@@ -303,6 +489,7 @@ def validate_repo(root: Path, schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[s
             "warnings": warnings,
             "schema_errors": schema_errors,
             "checks": checks,
+            "evidence_checks": [],
             "timestamp_utc": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
         }
 
@@ -513,9 +700,24 @@ def validate_repo(root: Path, schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[s
             "Update verification.overall_status with backed evidence or downgrade product.development_status.",
             "veklom.yaml",
         ))
+    # 4b. Cryptographic & git-history authenticity verification on evidence entries
+    auth_holds, auth_warns, evidence_checks = verify_evidence_authenticity(root, evidence_list)
+    hold_triggers.extend(auth_holds)
+    warnings.extend(auth_warns)
+
     checks["evidence"] = (
         "FAIL"
-        if any(h["code"] == "HOLD_MISSING_EVIDENCE_FOR_VERIFIED" for h in hold_triggers)
+        if any(
+            h["code"]
+            in {
+                "HOLD_MISSING_EVIDENCE_FOR_VERIFIED",
+                "HOLD_EVIDENCE_ARTIFACT_MISSING",
+                "HOLD_EVIDENCE_HASH_INVALID",
+                "HOLD_EVIDENCE_HASH_MISMATCH",
+                "HOLD_EVIDENCE_COMMIT_UNKNOWN",
+            }
+            for h in hold_triggers
+        )
         else "PASS"
     )
 
@@ -595,12 +797,16 @@ def validate_repo(root: Path, schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[s
     )
 
     # 5b. Automatic HOLD: manifest self-declares an open security gate or release HOLD
+    # Case- and whitespace-normalized so casing/spacing tricks cannot bypass enforcement.
+    def _norm_upper(val: Any) -> str:
+        return str(val).strip().upper() if val is not None else ""
+
     ext_sec = ext_obj.get("VGS-004-SEC") if isinstance(ext_obj.get("VGS-004-SEC"), dict) else {}
     ext_rel = ext_obj.get("VGS-004-REL") if isinstance(ext_obj.get("VGS-004-REL"), dict) else {}
     if (
-        ext_sec.get("history_secret_scan_status") == "FAIL_REQUIRES_ROTATION"
-        or ext_sec.get("secret_scan_status") == "FAIL"
-        or ext_sec.get("rotation_status") == "OPEN_HUMAN_GATE"
+        _norm_upper(ext_sec.get("history_secret_scan_status")) == "FAIL_REQUIRES_ROTATION"
+        or _norm_upper(ext_sec.get("secret_scan_status")) == "FAIL"
+        or _norm_upper(ext_sec.get("rotation_status")) == "OPEN_HUMAN_GATE"
     ):
         hold_triggers.append(make_hold(
             "HOLD_SECRET_ROTATION_OPEN",
@@ -609,7 +815,7 @@ def validate_repo(root: Path, schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[s
             "Rotate the exposed credential, purge history as needed, then set rotation_status to ROTATED_VERIFIED and re-scan.",
             "veklom.yaml",
         ))
-    if ext_rel.get("release_decision") == "HOLD":
+    if _norm_upper(ext_rel.get("release_decision")) == "HOLD":
         hold_triggers.append(make_hold(
             "HOLD_DECLARED_RELEASE_HOLD",
             "VGS-004-REL",
@@ -716,6 +922,7 @@ def validate_repo(root: Path, schema_path: Path = DEFAULT_SCHEMA_PATH) -> dict[s
         "warnings": warnings,
         "schema_errors": schema_errors,
         "checks": checks,
+        "evidence_checks": evidence_checks,
         "timestamp_utc": dt.datetime.now(dt.timezone.utc).isoformat().replace("+00:00", "Z"),
     }
 
